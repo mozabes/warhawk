@@ -1,3 +1,5 @@
+import { createSettings } from 'ygg-engine/settings';
+
 // Player options, persisted per browser. Everything here is editable from the
 // pause menu with a gamepad alone.
 
@@ -30,16 +32,14 @@ export const DEFAULT_SETTINGS: Settings = {
   autoFire: false,
 };
 
-const KEY = 'ygg-warhawk-settings-v1';
+const store = createSettings<Settings>('ygg-warhawk-settings-v1', DEFAULT_SETTINGS);
 
+/** The live settings object (shared by every caller). */
 export function loadSettings(): Settings {
-  try {
-    const raw = localStorage.getItem(KEY);
-    if (raw) return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
-  } catch { /* storage unavailable */ }
-  return { ...DEFAULT_SETTINGS };
+  return store.value;
 }
 
-export function saveSettings(s: Settings) {
-  try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* ignore */ }
+/** Persist the live settings object. */
+export function saveSettings(_s?: Settings) {
+  store.save();
 }

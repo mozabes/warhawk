@@ -1,6 +1,6 @@
 // Projectiles (cannon rounds, missiles, flares), explosions, hit detection.
 
-import type { EventBus } from 'ygg-engine';
+import type { EventBus } from 'ygg-engine/events';
 import { type Aircraft, aimDir } from './aircraft.js';
 import {
   type Vec3, add, clamp, dist, dot, len, madd, norm, rand, rotateToward, scale, sub,

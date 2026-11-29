@@ -1,4 +1,8 @@
-import { createEventBus, createLoop, initWebGPU } from 'ygg-engine';
+import { fitCanvas, initWebGPU, pixelsToDataURL, watchDevice } from 'ygg-engine/gpu';
+import { createEventBus } from 'ygg-engine/events';
+import { exposeDebug, isHeadless } from 'ygg-engine/headless';
+import { createLoop } from 'ygg-engine/loop';
+import { createDynamicResolution, scaleFromQuery } from 'ygg-engine/resolution';
 import {
   type Aircraft, FLIGHT, aimDir, createAircraft, emptyInput, setMode, startBarrelRoll, stepFlight,
 } from './aircraft.js';
@@ -20,15 +24,7 @@ const hudCanvas = document.getElementById('hud') as HTMLCanvasElement;
 const overlay = document.getElementById('overlay') as HTMLDivElement;
 const hud = hudCanvas.getContext('2d')!;
 
-const MAX_DPR = 1.5;
-function resize() {
-  const dpr = Math.min(devicePixelRatio, MAX_DPR);
-  const w = Math.floor(canvas.clientWidth * dpr), h = Math.floor(canvas.clientHeight * dpr);
-  if (canvas.width !== w || canvas.height !== h) {
-    canvas.width = w; canvas.height = h;
-    hudCanvas.width = w; hudCanvas.height = h;
-  }
-}
+const resize = fitCanvas(canvas, { maxDpr: 1.5, also: [hudCanvas] });
 resize();
 window.addEventListener('resize', resize);
 
@@ -59,8 +55,7 @@ async function main() {
 
   let gpu;
   try { gpu = await initWebGPU(canvas); } catch (e) { fail(e); return; }
-  gpu.device.lost.then((info) => fail(new Error(`GPU device lost (${info.reason}): ${info.message}`)));
-  gpu.device.addEventListener('uncapturederror', (e) => console.error('[warhawk] GPU error:', (e as GPUUncapturedErrorEvent).error.message));
+  watchDevice(gpu, 'warhawk', (info) => fail(new Error(`GPU device lost (${info.reason}): ${info.message}`)));
   let renderer;
   try { renderer = await createRenderer(gpu); } catch (e) { fail(e); return; }
   const loop = createLoop();
@@ -86,14 +81,12 @@ async function main() {
   let missileWarnPulse = 0;
   const stick: [number, number] = [0, 0];
   const messages: HudState['messages'] = [];
-  let fps = 60;
-  let frameAvg = 1 / 60;
-  const headless = navigator.webdriver;
+  const headless = isHeadless();
   let lastElapsed = 0;
-  const qs = new URLSearchParams(location.search);
-  let autoScale = !qs.has('scale');
-  if (qs.has('scale')) renderer.renderScale = clamp(Number(qs.get('scale')) || 0.5, 0.05, 1);
-  let scaleTimer = 0;
+  // Dynamic resolution; `?scale=` pins it, [ / ] adjust by hand, \ returns to auto.
+  const res = createDynamicResolution({ scale: renderer.renderScale, min: 0.3, max: 0.85 });
+  const pinned = scaleFromQuery(0.05, 1, 0.5);
+  if (pinned !== null) res.pin(pinned);
 
   const say = (text: string, color = 'rgba(150,230,255,0.95)', ttl = 2.5) => {
     messages.push({ text, ttl, color });
@@ -159,9 +152,9 @@ async function main() {
   // a pad that was connected before page load only shows up after a button press
   for (const g of navigator.getGamepads?.() ?? []) if (g?.connected) menu.setGamepadStatus(g.id);
 
-  input.onKey('BracketLeft', () => { autoScale = false; renderer.renderScale = clamp(renderer.renderScale - 0.1, 0.25, 1); });
-  input.onKey('BracketRight', () => { autoScale = false; renderer.renderScale = clamp(renderer.renderScale + 0.1, 0.25, 1); });
-  input.onKey('Backslash', () => { autoScale = true; });
+  input.onKey('BracketLeft', () => res.pin(clamp(res.scale - 0.1, 0.25, 1)));
+  input.onKey('BracketRight', () => res.pin(clamp(res.scale + 0.1, 0.25, 1)));
+  input.onKey('Backslash', () => { res.auto = true; });
 
   // ─── Discrete events (bus) ─────────────────────────────────────────────
   events.on<CombatEvents['kill']>('combat:kill', ({ victim, killer }) => {
@@ -242,16 +235,8 @@ async function main() {
   // ─── Tick ──────────────────────────────────────────────────────────────
   loop.tick.add((rawDt, elapsed) => {
     resize();
-    frameAvg = frameAvg * 0.95 + rawDt * 0.05;
-    fps = 1 / frameAvg;
-
-    // dynamic resolution
-    scaleTimer += rawDt;
-    if (autoScale && scaleTimer > 0.5) {
-      scaleTimer = 0;
-      if (frameAvg > 1 / 50) renderer.renderScale = clamp(renderer.renderScale * 0.9, 0.3, 1);
-      else if (frameAvg < 1 / 58) renderer.renderScale = clamp(renderer.renderScale * 1.04, 0.3, 0.85);
-    }
+    res.update(rawDt);
+    renderer.renderScale = res.scale;
 
     input.update(rawDt);
     // a menu frame never also drives the game (Start/A would leak through)
@@ -458,7 +443,7 @@ async function main() {
       showStick: player.mode === 'jet' && !pad,
       score, deaths, wave, respawnIn,
       messages,
-      fps,
+      fps: res.fps,
       renderScale: renderer.renderScale,
       renderSize: renderer.renderSize,
       incomingMissile: incoming,
@@ -469,21 +454,15 @@ async function main() {
   });
 
   // debug handle
-  (window as unknown as { __warhawk: unknown }).__warhawk = {
+  exposeDebug('__warhawk', {
     get player() { return player; }, get pilots() { return pilots; }, renderer, combat, settings, menu,
     unpause: () => hooks.resume(false),
     aimDir: () => aimDir(player), dirFromAngles, FLIGHT,
     /** Render offscreen and composite the HUD; returns a PNG data URL. */
     async capture() {
-      const { width, height, rgba } = await renderer.capture(lastElapsed, camera.state, SUN);
-      const c = document.createElement('canvas');
-      c.width = width; c.height = height;
-      const g = c.getContext('2d')!;
-      g.putImageData(new ImageData(rgba, width, height), 0, 0);
-      g.drawImage(hudCanvas, 0, 0);
-      return c.toDataURL('image/png');
+      return pixelsToDataURL(await renderer.capture(lastElapsed, camera.state, SUN), [hudCanvas]);
     },
-  };
+  });
 
   loop.start();
 }
