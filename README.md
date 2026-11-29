@@ -4,7 +4,7 @@ Arcade air combat, rough draft but playable: waves of AI jets over a raymarched 
 VTOL hover and jet modes, cannons, lock-on missiles, flares, barrel rolls, afterburner,
 radar/HUD. Chrome/Edge only (WebGPU).
 
-Lives at `~/Yggdrasil/Projects/ygg-games/warhawk`, its own local git repo (no remote).
+Lives at `~/Yggdrasil/Projects/ygg-games/warhawk`, private repo [mozabes/warhawk](https://github.com/mozabes/warhawk).
 
 ```bash
 npm install
