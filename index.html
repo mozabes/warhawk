@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ygg warhawk</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #05030f; }
+    #app { position: relative; width: 100%; height: 100%; }
+    canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+    #hud { pointer-events: none; }
+    #overlay {
+      position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+      background: radial-gradient(ellipse at center, rgba(5,3,15,0.5), rgba(5,3,15,0.88));
+      color: #d8e4f0; font: 14px/1.5 ui-monospace, 'JetBrains Mono', monospace; user-select: none;
+    }
+    #overlay.hidden { display: none; }
+    #overlay .card { width: min(920px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto;
+      padding: 28px 36px; border: 1px solid rgba(140,200,255,0.25); background: rgba(10,14,28,0.94); }
+    #overlay h1 { font-size: 28px; letter-spacing: 0.3em; color: #9fd4ff; margin-bottom: 2px; }
+    #overlay .sub { color: #7f93a8; margin-bottom: 10px; }
+    #overlay .pad { color: #7f93a8; margin-bottom: 16px; }
+    #overlay .pad.ok { color: #8fffb0; }
+    #overlay .cols { display: flex; gap: 32px; flex-wrap: wrap; }
+    #overlay .menu { flex: 1 1 340px; }
+    #overlay .mi { display: flex; justify-content: space-between; gap: 16px; padding: 7px 12px; cursor: pointer;
+      border-left: 3px solid transparent; font-size: 15px; }
+    #overlay .mi.act { font-weight: bold; letter-spacing: 0.15em; color: #9fd4ff; }
+    #overlay .mi.sel { background: rgba(120,190,255,0.16); border-left-color: #ffd27f; }
+    #overlay .mi .v { color: #ffd27f; white-space: nowrap; }
+    #overlay .hint { min-height: 1.5em; color: #7f93a8; padding: 8px 12px 0; font-size: 13px; }
+    #overlay table.ctl { flex: 1 1 320px; border-collapse: collapse; font-size: 13px; align-self: flex-start; }
+    #overlay table.ctl th { text-align: left; color: #7f93a8; letter-spacing: 0.15em; padding-bottom: 6px; font-weight: normal; }
+    #overlay table.ctl td { padding: 2px 8px 2px 0; vertical-align: top; }
+    #overlay table.ctl td:first-child { color: #ffd27f; white-space: nowrap; }
+    #overlay .go { margin-top: 18px; color: #9fd4ff; text-align: center; letter-spacing: 0.1em; font-size: 13px; }
+    #overlay .err { color: #ff8080; white-space: pre-wrap; }
+    body.playing { cursor: none; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <canvas id="canvas"></canvas>
+    <canvas id="hud"></canvas>
+    <div id="overlay"></div>
+  </div>
+  <script type="module" src="src/main.ts"></script>
+</body>
+</html>

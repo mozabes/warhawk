@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.env
+*.log
+*.local
+.DS_Store
+
+# Rendered output.
+*.webm
+
+# Yarn PnP leftovers
+.pnp.*
+.yarn/
