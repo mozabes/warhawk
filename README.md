@@ -6,6 +6,9 @@ radar/HUD. Chrome/Edge only (WebGPU).
 
 Lives at `~/Yggdrasil/Projects/ygg-games/warhawk`, private repo [mozabes/warhawk](https://github.com/mozabes/warhawk).
 
+Runs on [ygg-engine](../../ygg-engine) (`file:../../ygg-engine`): clone it beside `ygg-games/`
+and `npm run build` it first.
+
 ```bash
 npm install
 npm run dev        # http://localhost:5183
