@@ -4,7 +4,7 @@ Arcade air combat, rough draft but playable: waves of AI jets over a raymarched 
 VTOL hover and jet modes, cannons, lock-on missiles, flares, barrel rolls, afterburner,
 radar/HUD. Chrome/Edge only (WebGPU).
 
-Lives at `~/Yggdrasil/Projects/ygg-games/warhawk`, private repo [mozabes/warhawk](https://github.com/mozabes/warhawk).
+Lives at `~/Yggdrasil/Projects/ygg-games/warhawk`, public repo [mozabes/warhawk](https://github.com/mozabes/warhawk).
 
 Runs on [ygg-engine](../../ygg-engine) (`file:../../ygg-engine`): clone it beside `ygg-games/`
 and `npm run build` it first.
@@ -38,4 +38,4 @@ Resolution: auto by default; `[` / `]` adjust, `\` returns to auto, `?scale=0.5`
 for collision (keep the two in sync). `src/aircraft.ts`, `src/ai.ts`, `src/combat.ts` sim;
 `src/input.ts`, `src/menu.ts`, `src/settings.ts` input and options. See `../CLAUDE.md`.
 
-Hosting: will be served at `games.mikeobrien.io/warhawk/` (parked vhost in ygg-platform).
+Live: https://mozabes.github.io/warhawk/ (GitHub Pages, deployed by `.github/workflows/pages.yml`).
